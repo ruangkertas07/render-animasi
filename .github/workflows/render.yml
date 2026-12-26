@@ -1,0 +1,79 @@
+name: Render Bulan v2
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chunk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {i: 0, s: 0, e: 259}
+          - {i: 1, s: 260, e: 519}
+          - {i: 2, s: 520, e: 779}
+          - {i: 3, s: 780, e: 1039}
+          - {i: 4, s: 1040, e: 1299}
+          - {i: 5, s: 1300, e: 1559}
+          - {i: 6, s: 1560, e: 1819}
+          - {i: 7, s: 1820, e: 2073}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install Chromium system libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libatspi2.0-0
+      - run: npm ci --no-audit --no-fund
+      - name: Decode binary assets
+        run: |
+          mkdir -p public/bulan/fonts out
+          base64 -d assets/voice.mp3.b64 > public/bulan/voice.mp3
+          base64 -d assets/Baloo2.ttf.b64 > public/bulan/fonts/Baloo2.ttf
+      - name: Render chunk ${{ matrix.i }} frames ${{ matrix.s }}-${{ matrix.e }}
+        env:
+          VIDEO: bulan
+          REMOTION_FAST: "1"
+        run: |
+          npx remotion render src/index.ts Final720 out/chunk${{ matrix.i }}.mp4 \
+            --chromium-flags='{"use-angle":"swiftshader","enable-unsafe-swiftshader":true,"no-sandbox":true}' \
+            --concurrency=4 --timeout=180000 --frames=${{ matrix.s }}-${{ matrix.e }} --muted --log=error
+          ls -lh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.i }}
+          path: out/chunk${{ matrix.i }}.mp4
+          retention-days: 7
+  merge:
+    needs: chunk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          path: chunks
+          merge-multiple: true
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Concat chunks and mux voice
+        run: |
+          ls -lh chunks/
+          for i in 0 1 2 3 4 5 6 7; do echo "file '$PWD/chunks/chunk$i.mp4'"; done > list.txt
+          base64 -d assets/voice.mp3.b64 > voice.mp3
+          ffmpeg -y -f concat -safe 0 -i list.txt -i voice.mp3 \
+            -filter_complex "[1:a]apad,atrim=0:69.133,loudnorm=I=-14:TP=-1.5:LRA=11[a]" \
+            -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 160k -t 69.133 \
+            -movflags +faststart bulan-ngikutin-final.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 bulan-ngikutin-final.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bulan-v2-final
+          path: bulan-ngikutin-final.mp4
+          retention-days: 14
