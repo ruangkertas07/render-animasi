@@ -1,4 +1,4 @@
-name: Render Rama
+name: Render Anak Pertama
 on:
   workflow_dispatch:
 permissions:
@@ -11,38 +11,28 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {i: 0, s: 0, e: 306}
-          - {i: 1, s: 307, e: 613}
-          - {i: 2, s: 614, e: 920}
-          - {i: 3, s: 921, e: 1227}
-          - {i: 4, s: 1228, e: 1534}
-          - {i: 5, s: 1535, e: 1841}
-          - {i: 6, s: 1842, e: 2148}
-          - {i: 7, s: 2149, e: 2455}
-          - {i: 8, s: 2456, e: 2762}
-          - {i: 9, s: 2763, e: 3069}
+          - {i: 0, s: 0, e: 285}
+          - {i: 1, s: 286, e: 571}
+          - {i: 2, s: 572, e: 857}
+          - {i: 3, s: 858, e: 1143}
+          - {i: 4, s: 1144, e: 1429}
+          - {i: 5, s: 1430, e: 1715}
+          - {i: 6, s: 1716, e: 1997}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - name: Install Chromium system libraries
+      - name: Install Chromium system libraries and fonts
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libatspi2.0-0
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libatspi2.0-0 fonts-noto-core
       - run: npm ci --no-audit --no-fund
-      - name: Decode binary assets
-        run: |
-          mkdir -p public/rama/fonts out
-          base64 -d assets/voice.mp3.b64 > public/rama/voice.mp3
-          base64 -d assets/Baloo2.ttf.b64 > public/rama/fonts/Baloo2.ttf
       - name: Render chunk ${{ matrix.i }} frames ${{ matrix.s }}-${{ matrix.e }}
-        env:
-          VIDEO: rama
-          REMOTION_FAST: "1"
         run: |
-          npx remotion render src/index.ts Final720 out/chunk${{ matrix.i }}.mp4 \
+          mkdir -p out
+          npx remotion render src/index.ts Sampel out/chunk${{ matrix.i }}.mp4 \
             --chromium-flags='{"use-angle":"swiftshader","enable-unsafe-swiftshader":true,"no-sandbox":true}' \
             --concurrency=4 --timeout=180000 --frames=${{ matrix.s }}-${{ matrix.e }} --muted --log=error
           ls -lh out/
@@ -64,18 +54,18 @@ jobs:
           merge-multiple: true
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Concat chunks and mux voice
+      - name: Concat chunks and mux audio
         run: |
           ls -lh chunks/
-          for i in 0 1 2 3 4 5 6 7 8 9; do echo "file '$PWD/chunks/chunk$i.mp4'"; done > list.txt
-          base64 -d assets/voice.mp3.b64 > voice.mp3
-          ffmpeg -y -f concat -safe 0 -i list.txt -i voice.mp3 \
-            -filter_complex "[1:a]apad,atrim=0:102.333,loudnorm=I=-14:TP=-1.5:LRA=11[a]" \
-            -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 160k -t 102.333 \
-            -movflags +faststart rama-final.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 rama-final.mp4
+          for i in 0 1 2 3 4 5 6; do echo "file '$PWD/chunks/chunk$i.mp4'"; done > list.txt
+          base64 -d assets/audio.mp3.b64 > audio.mp3
+          ffmpeg -y -f concat -safe 0 -i list.txt -i audio.mp3 \
+            -filter_complex "[1:a]apad,atrim=0:66.6[a]" \
+            -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 160k -t 66.6 \
+            -movflags +faststart anak-pertama-final.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 anak-pertama-final.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: rama-final
-          path: rama-final.mp4
+          name: anak-pertama-final
+          path: anak-pertama-final.mp4
           retention-days: 14
