@@ -1,3 +1,7 @@
 import {Config} from '@remotion/cli/config';
-Config.setVideoImageFormat('jpeg');
-Config.setOverwriteOutput(true);
+import path from 'path';
+// @story = src/videos/<VIDEO> (render.command sets VIDEO)
+Config.overrideWebpackConfig((c) => {
+  const v = process.env.VIDEO || 'bulan';
+  return {...c, resolve: {...c.resolve, alias: {...(c.resolve?.alias ?? {}), '@story': path.resolve(process.cwd(), 'src/videos', v)}}};
+});
