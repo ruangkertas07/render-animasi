@@ -41,6 +41,8 @@ export type PersonP = {
   sit?: boolean;
   /** lying face-up on the floor (0..1 blend): the cut-out tips back about its feet so a high / top-down camera sees the whole front (spread-eagle) */
   lie?: number;
+  /** lying on the side, body axis across the screen, face to camera (0..1 blend, head to the left) */
+  lieSide?: number;
   /** play right-arm gestures on the near (left) arm */
   swapArms?: boolean;
   /** background extra (culled far from camera) / sitting inside a car (checker: exempt from person-car overlap) */
@@ -804,7 +806,7 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
   return (
     <group renderOrder={GO} position={c.p} rotation={[0, yaw, 0]}>
       <mesh geometry={blobGeo} material={blobMat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} scale={[0.27 * S * (1 + 1.6 * Math.abs(Math.sin(p.rz))), 0.15 * S, 1]} />
-      <group renderOrder={GO} rotation={[-Math.PI / 2 * (c.lie ?? 0), 0, 0]} position={[0, 0.03 * (c.lie ?? 0), 0]}>
+      <group renderOrder={GO} rotation={[-Math.PI / 2 * (c.lie ?? 0), 0, Math.PI / 2 * (c.lieSide ?? 0)]} position={[0, 0.03 * (c.lie ?? 0), 0]}>
       <group renderOrder={GO} scale={[dir * S / Math.sqrt(p.sq), S * p.sq, S]}>
         <group renderOrder={GO} position={[p.ox, p.oy, 0]} rotation={[0, 0, p.rz]}>
           <group renderOrder={GO} position={[0, hipY, 0]}>

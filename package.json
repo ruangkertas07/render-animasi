@@ -1,5 +1,5 @@
 {
-  "name": "bulan-ngikutin-v2",
+  "name": "rama-nyari-kerja",
   "private": true,
   "scripts": {
     "studio": "remotion studio src/index.ts",
