@@ -1,8 +1,6 @@
-// Registers the video chosen by the VIDEO env var (render.command asks). Story = src/videos/<VIDEO>/.
+import React from 'react';
 import {Composition} from 'remotion';
-import {Video, TOTAL} from './engine/render/Video';
-export const Root = () => (<>
-  <Composition id="Video" component={Video} durationInFrames={TOTAL} fps={30} width={1080} height={1920} />
-  <Composition id="Preview" component={Video} durationInFrames={TOTAL} fps={30} width={540} height={960} />
-  <Composition id="Final720" component={Video} durationInFrames={TOTAL} fps={30} width={720} height={1280} />
-</>);
+import {Video, TOTAL, FPS} from './Video';
+export const Root = () => (
+  <Composition id="Sampel" component={Video} durationInFrames={TOTAL} fps={FPS} width={720} height={1280} />
+);

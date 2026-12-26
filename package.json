@@ -1,9 +1,8 @@
 {
-  "name": "rama-nyari-kerja",
+  "name": "anak-pertama-tulang-punggung",
   "private": true,
   "scripts": {
-    "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts Final720 out/final.mp4"
+    "render": "remotion render src/index.ts Sampel out/final.mp4"
   },
   "dependencies": {
     "@react-three/fiber": "^8.18.0",
